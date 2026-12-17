@@ -75,6 +75,11 @@ turkish.FirefoxExtension=Tarayıcı eklentisi (Firefox)
 english.Uninstall=Uninstall FIDM
 turkish.Uninstall=FIDM'i kaldır
 
+[Messages]
+; The uninstaller's question says exactly what is removed (and what is not).
+english.ConfirmUninstall=FIDM will be removed from this computer completely.%n%nDeleted:%n  • the program files and shortcuts%n  • settings, the download list and history, schedules and log files%n  • the browser connection, the Windows startup entry and update files%n%nYour downloaded files are NOT deleted; they stay where they are.%n%nUninstall FIDM and all of its data?
+turkish.ConfirmUninstall=FIDM bu bilgisayardan tamamen kaldırılacak.%n%nSilinecekler:%n  • program dosyaları ve kısayollar%n  • ayarlar, indirme listesi ve geçmişi, zamanlayıcı ve kayıt (log) dosyaları%n  • tarayıcı bağlantısı, Windows başlangıç kaydı ve güncelleme dosyaları%n%nİndirdiğin dosyalar SİLİNMEZ, oldukları yerde kalır.%n%nFIDM ve tüm verileri kaldırılsın mı?
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 Name: "browser"; Description: "{cm:Browser}"; GroupDescription: "{cm:Extras}"
@@ -93,6 +98,8 @@ Name: "{autoprograms}\FIDM\FIDM"; Filename: "{app}\{#AppExe}"; Comment: "{#AppFu
 Name: "{autoprograms}\FIDM\{cm:ChromeExtension}"; Filename: "{app}\Chrome Extension"
 Name: "{autoprograms}\FIDM\{cm:FirefoxExtension}"; Filename: "{app}\Firefox Extension"
 Name: "{autoprograms}\FIDM\{cm:Uninstall}"; Filename: "{uninstallexe}"
+; The uninstaller in the program folder too, under a clear name.
+Name: "{app}\{cm:Uninstall}"; Filename: "{uninstallexe}"; Comment: "{cm:Uninstall}"
 Name: "{autodesktop}\FIDM"; Filename: "{app}\{#AppExe}"; Comment: "{#AppFullName}"; Tasks: desktopicon
 
 [Run]
@@ -104,7 +111,7 @@ Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: RelaunchReq
 
 [UninstallRun]
 ; Removes the browser helper registration and the Windows startup entry.
-; Downloads and FIDM's settings in %APPDATA%\FIDM are kept.
+; FIDM's data folder is deleted afterwards ([Code]); downloads are kept.
 Filename: "{app}\{#AppExe}"; Parameters: "--unregister"; Flags: runhidden waituntilterminated; RunOnceId: "FIDMCleanup"
 
 [UninstallDelete]
@@ -115,4 +122,71 @@ Type: dirifempty; Name: "{app}"
 function RelaunchRequested: Boolean;
 begin
   Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;
+
+// ---- Uninstall: nothing of FIDM is left behind, except the user's downloads ----
+
+procedure StopFIDM;
+var
+  Code: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM FIDM.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM fidm-host.exe', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+// True when a path in config.json (the download folder or FFmpeg) is inside
+// the data folder: then only FIDM's own files there are deleted.
+function UserFilesInside(DataDir: String): Boolean;
+var
+  Text: AnsiString;
+  S: String;
+begin
+  Result := False;
+  if LoadStringFromFile(DataDir + '\config.json', Text) then
+  begin
+    S := String(Text);
+    StringChangeEx(S, '\\', '\', True);
+    Result := Pos(Lowercase(DataDir + '\'), Lowercase(S)) > 0;
+  end;
+end;
+
+procedure DeleteDataFolder(DataDir: String);
+begin
+  if not DirExists(DataDir) then
+    exit;
+  if UserFilesInside(DataDir) then
+  begin
+    DeleteFile(DataDir + '\config.json');
+    DeleteFile(DataDir + '\fidm.db');
+    DeleteFile(DataDir + '\fidm.db-wal');
+    DeleteFile(DataDir + '\fidm.db-shm');
+    DeleteFile(DataDir + '\fidm.db-journal');
+    DeleteFile(DataDir + '\ipc.key');
+    DeleteFile(DataDir + '\schedules.json');
+    DelTree(DataDir + '\logs', True, True, True);
+    DelTree(DataDir + '\native-host', True, True, True);
+    DelTree(DataDir + '\components', True, True, True);
+    RemoveDir(DataDir);
+  end
+  else
+    DelTree(DataDir, True, True, True);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  AppDir: String;
+begin
+  if CurUninstallStep = usUninstall then
+    StopFIDM;
+  if CurUninstallStep = usPostUninstall then
+  begin
+    DeleteDataFolder(ExpandConstant('{userappdata}\FIDM'));
+    DelTree(AddBackslash(GetTempDir) + 'FIDM-update', True, True, True);
+    // Files FIDM created next to itself; only a folder named FIDM is removed whole.
+    AppDir := ExpandConstant('{app}');
+    if CompareText(ExtractFileName(RemoveBackslashUnlessRoot(AppDir)), 'FIDM') = 0 then
+      DelTree(AppDir, True, True, True)
+    else
+      RemoveDir(AppDir);
+  end;
 end;

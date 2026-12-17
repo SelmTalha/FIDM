@@ -80,8 +80,11 @@ Three ways — pick one. All of them are on the
   <img src="docs/screenshots/setup-tasks.png" width="420" alt="Setup wizard: desktop shortcut, browser connection and start with Windows">
 </p>
 
-Uninstall from **Settings → Apps → FIDM** or Start menu → FIDM → *Uninstall FIDM*.
-Your settings and download list in `%APPDATA%\FIDM` stay.
+**Uninstall** from **Settings → Apps → FIDM**, Start menu → FIDM → *Uninstall FIDM*,
+or *Uninstall FIDM* in the install folder. It first tells you what goes, then
+removes FIDM completely: program files, shortcuts, settings, the download
+list and history, schedules, logs, the browser connection, the startup entry
+and update files. **Your downloaded files are never deleted.**
 
 ### 2. Batch installer (`.bat`)
 
@@ -102,7 +105,8 @@ Install-FIDM.bat /nostart   # do not open FIDM at the end
 What it does: copies FIDM, creates a desktop and Start menu shortcut, adds
 FIDM to **Settings → Apps**, and connects it to Chrome, Brave, Edge and
 Firefox. To remove it, use Settings → Apps or `Uninstall-FIDM.bat` in the
-install folder.
+install folder: like the setup's uninstaller, it removes FIDM and all of its
+data but keeps your downloaded files.
 
 You can also run FIDM without installing: extract the zip and start
 `FIDM\FIDM.exe`.

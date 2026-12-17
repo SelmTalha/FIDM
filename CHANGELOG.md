@@ -16,6 +16,13 @@ First long-term support release. The version jumps from 0.5.1 to 2.5.0.
 - The installer accepts /RELAUNCH=1 to start FIDM after a silent update.
 - Version shown as "2.5.0 LTS" in the window header and About.
 
+- Complete uninstall: the uninstaller (Settings → Apps, the Start menu, or
+  "Uninstall FIDM" now also in the install folder) first lists what it
+  removes, then deletes the program, shortcuts, FIDM's data folder
+  (settings, download list and history, schedules, logs, yt-dlp updates),
+  the browser connection, the startup entry and update downloads. Downloaded
+  files are never deleted. Uninstall-FIDM.bat does the same.
+
 ### Changed
 - About no longer shows the data folder path (it is still in Options →
   Advanced and File → Open Data Folder).
