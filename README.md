@@ -22,7 +22,8 @@
   <a href="#-browser-extension"><b>Browser extension</b></a> ·
   <a href="#-using-fidm"><b>Using FIDM</b></a> ·
   <a href="#-build-from-source"><b>Build</b></a> ·
-  <a href="#-türkçe"><b>Türkçe</b></a>
+  <a href="#-türkçe"><b>Türkçe</b></a> ·
+  <a href="https://selmtalha.github.io/fidm/"><b>Website</b></a>
 </p>
 
 <p align="center">
@@ -415,6 +416,8 @@ eklentisi, YouTube ve HLS/DASH videoları (kaynağın gerçekten sunduğu
 kalitelerle, 4K'ya kadar), zamanlayıcı ve hız sınırı. Arayüz Türkçe
 kullanılabilir: **Seçenekler → Arayüz → Dil**; eklentide popup'taki **Dil** menüsü.
 
+Türkçe tanıtım ve indirme sayfası: **[selmtalha.github.io/fidm](https://selmtalha.github.io/fidm/)**
+
 **Kurulum — üç yol** ([Releases](https://github.com/SelmTalha/FIDM/releases/latest) sayfasından):
 
 1. **Kurulum sihirbazı:** `FIDM-Setup-<sürüm>.exe` dosyasını indirip çalıştırın.
@@ -450,4 +453,4 @@ is not included; FIDM uses the copy you install.
 
 [MIT](LICENSE) © 2026 Selim Talha Çağlar
 
-Developed by Selim Talha Çağlar with Claude.
+Developed by [Selim Talha Çağlar](https://selmtalha.github.io/) with Claude.
