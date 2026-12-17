@@ -332,6 +332,8 @@ computer. The only request FIDM itself makes on its own is the update check:
 it asks GitHub for this repository's latest release (no data about you or
 your downloads is sent); turn it off in **Options → Advanced → Updates**.
 
+Full privacy policy: [PRIVACY.md](PRIVACY.md).
+
 ### Architecture
 
 ```
