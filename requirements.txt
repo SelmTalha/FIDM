@@ -1,0 +1,11 @@
+# Runtime
+PySide6>=6.6
+httpx>=0.27
+yt-dlp>=2025.1
+
+# Development / tests
+pytest>=8
+
+# Building FIDM.exe (packaging\build.bat installs it when missing):
+#   pyinstaller>=6
+# FFmpeg (Phase 4) is an external program, not a pip package.

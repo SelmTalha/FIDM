@@ -1,0 +1,8 @@
+* text=auto
+# Stored byte for byte so raw downloads keep the CRLF line endings cmd needs
+*.bat -text
+*.iss -text
+*.png binary
+*.ico binary
+*.bmp binary
+*.exe binary

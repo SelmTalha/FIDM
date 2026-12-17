@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>FIDM</title>
+  <style>
+    body { margin: 0; width: 300px; background: #090c0a; color: #e4efe7;
+           font: 13px/1.4 "Segoe UI", system-ui, sans-serif; }
+    header { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+    header img { width: 28px; height: 28px; }
+    header b { font-size: 15px; }
+    header span { color: #869489; font-size: 11px; display: block; }
+    .status { margin: 0 16px; padding: 10px 12px; border-radius: 10px; background: #0f1411;
+              border: 1px solid #1b241e; display: flex; gap: 8px; align-items: flex-start; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex: none; background: #55635a; }
+    .ok .dot { background: #2ee66f; box-shadow: 0 0 8px #2ee66f; } .warn .dot { background: #fbbf24; } .err .dot { background: #ff6b6b; }
+    .options { padding: 12px 16px 4px; }
+    label { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; cursor: pointer; }
+    label small { display: block; color: #869489; font-size: 11px; }
+    input[type=checkbox] { appearance: none; width: 36px; height: 20px; border-radius: 10px; background: #29362d;
+                           position: relative; cursor: pointer; flex: none; transition: background .15s; }
+    input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px;
+                           border-radius: 50%; background: #e4efe7; transition: left .15s; }
+    input[type=checkbox]:checked { background: #1fb857; }
+    input[type=checkbox]:checked::after { left: 19px; }
+    select { background: #141b16; color: #e4efe7; border: 1px solid #29362d; border-radius: 8px;
+             padding: 5px 8px; font: 13px "Segoe UI", sans-serif; cursor: pointer; }
+    footer { padding: 8px 16px 16px; }
+    button { width: 100%; border: 0; border-radius: 10px; padding: 9px; color: #03120a; font: 700 13px "Segoe UI", sans-serif;
+             background: linear-gradient(135deg, #9dff3c, #0f9f4f); cursor: pointer;
+             box-shadow: 0 0 16px rgba(46, 230, 111, .28); transition: box-shadow .15s; }
+    button:hover { box-shadow: 0 0 24px rgba(46, 230, 111, .5); }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="icons/icon48.png" alt="">
+    <div><b>FIDM</b><span data-i18n="subtitle"></span></div>
+  </header>
+  <div class="status" id="status"><div class="dot"></div><div id="status-text" data-i18n="checking"></div></div>
+  <div class="options">
+    <label>
+      <div><span data-i18n="interceptTitle"></span><small data-i18n="interceptHint"></small></div>
+      <input type="checkbox" id="interceptDownloads">
+    </label>
+    <label>
+      <div><span data-i18n="buttonTitle"></span><small data-i18n="buttonHint"></small></div>
+      <input type="checkbox" id="showVideoButton">
+    </label>
+    <label>
+      <div data-i18n="languageTitle"></div>
+      <select id="language"></select>
+    </label>
+  </div>
+  <footer><button id="open" data-i18n="openFidm"></button></footer>
+  <script src="i18n.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

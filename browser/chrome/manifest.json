@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "FIDM - Free Internet Download Manager",
+  "short_name": "FIDM",
+  "version": "0.5.0",
+  "description": "Send downloads and videos to FIDM, the Free Internet Download Manager desktop app.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAotwMEOpW+p7nkaUnXCSFpTk4nSuo4I6hWJnk2kOQ38ncZuDJbP7PzYhK7L4aBI4AFj02/alqav/x2WGl7Sr1tW70QPiUPDOBuy7H9mWg/0tYnQ062NCL/m8fyNtLteygwSDrtzVd78gESzuu6fT8/Gw0lGOJmMuthsjI1bAs3jyZLaoX5OiiDf5V4PCVnJh4VTalmEd122VTcOBjeTGYxdTAExv6l7mX7DN3BwMqbSdszeqX9GBi1i02VTJPdQmjNdUbnX9zZKQ1qTap+pDTd5c4vlBJpccwSwXhMwvuS780Ijtwzdont3hhZY/WNc08GGUAFn12mzJ7+qxDyaP3JwIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": ["nativeMessaging", "contextMenus", "downloads", "storage", "cookies", "webRequest"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["i18n.js", "content.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "FIDM",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png" }
+  },
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+}
