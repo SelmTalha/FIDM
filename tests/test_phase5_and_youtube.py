@@ -196,3 +196,38 @@ def test_scheduler_and_speed_limit_gui(manager, config, tmp_path):
     finally:
         window.close()
         bridge.detach()
+
+
+def test_analyze_youtube_does_not_pass_browser_session(monkeypatch):
+    """Signed-in browser cookies made YouTube return no formats ("Requested
+    format is not available"), so yt-dlp must get none of the browser's headers."""
+    import core.streaming.ytdlp as ytdlp_module
+
+    captured = {}
+
+    class FakeYDL:
+        def __init__(self, opts):
+            captured.update(opts)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def extract_info(self, url, download=False):
+            return {"title": "t", "duration": 1, "formats": [
+                {"format_id": "18", "height": 360, "width": 640, "vcodec": "avc1", "acodec": "mp4a", "ext": "mp4"},
+            ]}
+
+    class FakeModule:
+        YoutubeDL = FakeYDL
+
+    monkeypatch.setattr(ytdlp_module, "_import_ytdlp", lambda: FakeModule)
+    result = ytdlp_module.analyze_youtube(
+        "https://www.youtube.com/watch?v=abc",
+        {"Cookie": "SAPISID=secret", "User-Agent": "Mozilla/5.0", "Referer": "https://www.youtube.com/"},
+    )
+    assert result["ok"] is True
+    assert "http_headers" not in captured
+    assert captured.get("ignore_no_formats_error") is True

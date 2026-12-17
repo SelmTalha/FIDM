@@ -12,7 +12,7 @@ import logging
 
 import httpx
 
-from core.streaming import manifest, quality
+from core.streaming import manifest, quality, size_probe
 from core.streaming.models import LiveStreamError, ProtectedStreamError, StreamError, StreamInfo
 from core.streaming.ytdlp import analyze_youtube, is_youtube_url
 
@@ -44,10 +44,11 @@ def analyze_streams(urls: list[str] | tuple[str, ...], headers: dict[str, str]) 
             return {"ok": False, "code": "live", "error": str(exc)}
         except StreamError as exc:
             log.info("YouTube stream %s: %s", yt_url, exc)
-            return {"ok": False, "code": "no_stream", "error": str(exc)}
+            return {"ok": False, "code": "youtube_failed", "error": str(exc)}
 
     best: StreamInfo | None = None
     errors: list[StreamError] = []
+    sizes: dict[int, int] = {}
     with httpx.Client(follow_redirects=True, timeout=manifest.TIMEOUT) as client:
         for url in urls:
             try:
@@ -58,6 +59,9 @@ def analyze_streams(urls: list[str] | tuple[str, ...], headers: dict[str, str]) 
                 continue
             if best is None or len(quality.qualities(info)) > len(quality.qualities(best)):
                 best = info
+        if best is not None:
+            # Real sizes from a few segments: manifests' BANDWIDTH can be far off.
+            sizes = size_probe.measure(best, quality.offered_tracks(best), headers, client)
     if best is None:
         protected = next((e for e in errors if isinstance(e, ProtectedStreamError)), None)
         live = next((e for e in errors if isinstance(e, LiveStreamError)), None)
@@ -65,4 +69,4 @@ def analyze_streams(urls: list[str] | tuple[str, ...], headers: dict[str, str]) 
         code = "drm" if protected else ("live" if live else "no_stream")
         return {"ok": False, "code": code, "error": str(error)}
     return {"ok": True, "url": best.manifest_url, "stream": best.kind, "duration": best.duration,
-            "qualities": [q.to_dict() for q in quality.qualities(best)]}
+            "qualities": [q.to_dict() for q in quality.qualities(best, sizes)]}

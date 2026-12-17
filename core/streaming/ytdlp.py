@@ -169,13 +169,15 @@ def _build_qualities(info: dict) -> list[Quality]:
 
 
 def _http_headers(headers: dict[str, str] | None) -> dict[str, str]:
-    if not headers:
-        return {}
-    out: dict[str, str] = {}
-    for key in ("User-Agent", "Referer", "Cookie"):
-        if headers.get(key):
-            out[key] = headers[key]
-    return out
+    """Browser headers are deliberately not passed to yt-dlp.
+
+    yt-dlp picks its own YouTube clients and their identities. The browser's
+    YouTube cookies make it treat the request as a signed-in session, for
+    which YouTube often returns no playable formats ("Requested format is not
+    available"), and a browser User-Agent breaks its non-web clients. Public
+    videos need neither, and the user's session then stays in the browser.
+    """
+    return {}
 
 
 def analyze_youtube(url: str, headers: dict[str, str] | None = None) -> dict:
@@ -187,6 +189,8 @@ def analyze_youtube(url: str, headers: dict[str, str] | None = None) -> dict:
         "skip_download": True,
         "noplaylist": True,
         "socket_timeout": 20,
+        # Report "no formats" through our own message instead of an exception.
+        "ignore_no_formats_error": True,
     }
     http_headers = _http_headers(headers)
     if http_headers:

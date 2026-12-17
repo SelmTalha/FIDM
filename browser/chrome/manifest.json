@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "FIDM - Free Internet Download Manager",
   "short_name": "FIDM",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Send downloads and videos to FIDM, the Free Internet Download Manager desktop app.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAotwMEOpW+p7nkaUnXCSFpTk4nSuo4I6hWJnk2kOQ38ncZuDJbP7PzYhK7L4aBI4AFj02/alqav/x2WGl7Sr1tW70QPiUPDOBuy7H9mWg/0tYnQ062NCL/m8fyNtLteygwSDrtzVd78gESzuu6fT8/Gw0lGOJmMuthsjI1bAs3jyZLaoX5OiiDf5V4PCVnJh4VTalmEd122VTcOBjeTGYxdTAExv6l7mX7DN3BwMqbSdszeqX9GBi1i02VTJPdQmjNdUbnX9zZKQ1qTap+pDTd5c4vlBJpccwSwXhMwvuS780Ijtwzdont3hhZY/WNc08GGUAFn12mzJ7+qxDyaP3JwIDAQAB",
   "minimum_chrome_version": "116",

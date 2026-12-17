@@ -5,6 +5,7 @@
 const HOST = "com.fidm.native_host";
 const DEFAULTS = { interceptDownloads: true, showVideoButton: true, language: "en" };
 const MAX_COOKIE_HEADER = 16000;
+const YOUTUBE_PAGE = /^https?:\/\/([^/]*\.)?(youtube\.com|youtube-nocookie\.com|youtu\.be)(\/|$)/i;
 
 if (typeof importScripts === "function") importScripts("i18n.js");
 
@@ -48,6 +49,9 @@ function native(message) {
 // user's own session (they only go to FIDM on this computer).
 async function withBrowserDetails(message) {
   const result = { ...message, user_agent: navigator.userAgent };
+  // YouTube is read by yt-dlp, which needs no browser session: the user's
+  // YouTube sign-in cookies stay in the browser.
+  if (YOUTUBE_PAGE.test(message.url || "") || YOUTUBE_PAGE.test(message.page_url || "")) return result;
   try {
     const cookies = await chrome.cookies.getAll({ url: message.url });
     const header = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
@@ -96,8 +100,34 @@ chrome.contextMenus.onClicked.addListener((info) => {
 
 // -- messages from the video button and the popup ----------------------------
 
+// A short file name from the tab's title: "Movie (2010) Full HD izle | SiteName"
+// becomes "Movie (2010)". The tab title is used because players usually sit in
+// an iframe whose own title is empty.
+const TITLE_NOISE = new RegExp("(?<![\\p{L}\\p{N}])(full\\s*hd|ultra\\s*hd|hd|4k|2160p|1080p|720p|480p|" +
+  "full\\s*izle|tek\\s*parça\\s*izle|tek\\s*parça|hd\\s*izle|izle|türkçe\\s*dublaj|türkçe\\s*altyazılı|" +
+  "altyazılı|altyazili|dublaj|watch\\s*online|watch|online|free|streaming)(?![\\p{L}\\p{N}])", "giu");
+const SITE_LIKE = /^(www\.)?[\w-]+(\.[a-z]{2,10}){1,2}$/i;
+
+function cleanTitle(title, url) {
+  let site = "";
+  try { site = new URL(url).hostname.replace(/^www\./, "").split(".").slice(-2, -1)[0] || ""; } catch (e) { /* none */ }
+  const parts = String(title || "").split(/\s+(?:[|–—•»:]{1,2}|-)\s+/).map((p) => p.trim()).filter(Boolean);
+  const meaningful = parts.filter((p) => {
+    const flat = p.toLowerCase().replace(/[\s.-]/g, "");
+    return !SITE_LIKE.test(p) && !(site.length > 2 && flat.includes(site.toLowerCase().replace(/-/g, "")));
+  });
+  const clean = (text) => text.replace(TITLE_NOISE, " ").replace(/[\\/:*?"<>|]+/g, " ")
+    .replace(/\s+/g, " ").replace(/^[\s\-–—|,.:]+|[\s\-–—|,.:]+$/g, "").trim();
+  const name = meaningful.map(clean).find(Boolean) || parts.map(clean).find(Boolean) || "";
+  return name.slice(0, 120);
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message !== "object") return false;
+  if (message.type === "pageTitle") {
+    sendResponse({ title: sender.tab ? cleanTitle(sender.tab.title, sender.tab.url) : "" });
+    return false;
+  }
   if (message.type === "download" && sender.tab) {
     sendDownload({
       type: "download",

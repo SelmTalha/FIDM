@@ -255,7 +255,8 @@ pausing such a download means it starts over on resume.
 
 ### YouTube
 
-FIDM asks [yt-dlp](https://github.com/yt-dlp/yt-dlp) for the video's formats and
+FIDM asks [yt-dlp](https://github.com/yt-dlp/yt-dlp) for the video's formats (without
+your browser's YouTube cookies: they stay in the browser) and
 lists one entry per height that really exists, with the size YouTube reports.
 For the chosen height it prefers H.264 (plays everywhere), then VP9, then AV1,
 and the AAC sound track; FFmpeg joins them into an MP4. Pause and resume work;
@@ -269,7 +270,13 @@ reinstalling FIDM (see *If YouTube stops working*).
    entry per video height the source lists: nothing is invented or
    upscaled. For a height listed several times, the most widely playable
    version wins (H.264 with AAC sound). An "Audio only" entry appears when
-   the sound is a separate track.
+   the sound is a separate track. Each size is **measured**: FIDM asks the
+   server for the size of a few real segments of every quality (headers
+   only), because some sites write wildly wrong bitrates in their playlists.
+   A size that cannot be measured and is not believable is not shown.
+   After you pick a quality, a **Save as** panel shows the file name (taken
+   from the tab's title, without "Full HD izle | Site" noise); edit it and
+   press Download or Enter.
 2. **Download.** The chosen video and sound tracks are fetched segment by
    segment, several at once (the "Connections per download" setting), into
    `<name>.fidm-stream\`. Each segment is renamed from `.tmp` when it is

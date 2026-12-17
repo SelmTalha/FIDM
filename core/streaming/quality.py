@@ -7,6 +7,7 @@ manifest lists (720p, 816p, 1080p, 2160p ...), never an invented one.
 from __future__ import annotations
 
 from core.streaming.models import AUDIO_ONLY, Quality, StreamInfo, Track
+from core.streaming.size_probe import plausible_bandwidth
 
 # For two renditions of the same height, the more widely playable codec wins.
 _CODEC_RANK = {"avc1": 4, "avc3": 4, "hvc1": 3, "hev1": 3, "vp09": 2, "vp9": 2, "av01": 1}
@@ -54,20 +55,47 @@ def _by_height(info: StreamInfo) -> dict[int | None, Track]:
     return best
 
 
-def qualities(info: StreamInfo) -> list[Quality]:
+def _size(track: Track | None, info: StreamInfo, sizes: dict[int, int]) -> int | None:
+    """Measured size if known; else the manifest's estimate when believable."""
+    if track is None:
+        return 0
+    if id(track) in sizes:
+        return sizes[id(track)]
+    if not info.duration or not plausible_bandwidth(track.bandwidth, track.height):
+        return None
+    return int(track.bandwidth * info.duration / 8)
+
+
+def offered_tracks(info: StreamInfo) -> list[Track]:
+    """Every rendition the quality list uses (to measure their sizes)."""
+    tracks: list[Track] = []
+    for track in _by_height(info).values():
+        tracks.append(track)
+        audio = _best_audio(info, track)
+        if audio is not None:
+            tracks.append(audio)
+    if info.audio_tracks:
+        tracks.append(_best_audio(info, None))
+    return tracks
+
+
+def qualities(info: StreamInfo, sizes: dict[int, int] | None = None) -> list[Quality]:
+    """``sizes``: measured sizes keyed by ``id(track)`` (see size_probe)."""
+    sizes = sizes or {}
     result = []
     for height, track in sorted(_by_height(info).items(), key=lambda kv: kv[0] or 0, reverse=True):
         audio = _best_audio(info, track)
         bandwidth = track.bandwidth + (audio.bandwidth if audio else 0)
-        size = int(bandwidth * info.duration / 8) if info.duration and bandwidth else None
+        video_size, audio_size = _size(track, info, sizes), _size(audio, info, sizes)
+        size = video_size + audio_size if video_size is not None and audio_size is not None else None
         result.append(Quality(id=f"{height}p" if height else "source", label=height_label(height),
                               height=height, width=track.width, bandwidth=bandwidth,
-                              codecs=track.codecs, estimated_size=size))
+                              codecs=track.codecs, estimated_size=size or None))
     if info.audio_tracks:
         audio = _best_audio(info, None)
-        size = int(audio.bandwidth * info.duration / 8) if info.duration and audio.bandwidth else None
         result.append(Quality(id=AUDIO_ONLY, label="Audio only", height=None, width=None,
-                              bandwidth=audio.bandwidth, codecs=audio.codecs, estimated_size=size))
+                              bandwidth=audio.bandwidth, codecs=audio.codecs,
+                              estimated_size=_size(audio, info, sizes) or None))
     return result
 
 

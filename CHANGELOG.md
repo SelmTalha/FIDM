@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.5.1 - 2026-12-17
+
+### Fixed
+- YouTube: when you were signed in to YouTube in the browser, the quality list
+  failed with "FIDM has not found this video's stream". The extension sent the
+  browser's YouTube cookies, yt-dlp then used a signed-in session for which
+  YouTube returned no formats. YouTube is now read without the browser session
+  (your YouTube cookies no longer leave the browser).
+- A YouTube error now shows its real reason and points to "Update yt-dlp"
+  instead of asking you to refresh the page.
+- Quality sizes: some sites write wildly wrong BANDWIDTH values in their
+  playlists, which showed sizes such as "~471 GB" for a film. FIDM now asks
+  the server for the size of a few real segments of each quality and shows
+  the measured size; a figure that cannot be measured and is not believable
+  is left out instead of shown wrong.
+- Downloads from embedded players were all called "video": the name now comes
+  from the tab's title, shortened ("Film (2010) Full HD izle | Site" becomes
+  "Film (2010)").
+
+### Added
+- "Save as" panel in the video menu: after picking a quality you see the file
+  name, can edit it, and start with Download (Enter) or Cancel (Esc).
+
 ## 0.5.0 — Phase 5
 
 ### Added

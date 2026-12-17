@@ -6,7 +6,7 @@
 #define AppName "FIDM"
 #define AppFullName "FIDM - Free Internet Download Manager"
 #ifndef AppVersion
-  #define AppVersion "0.5.0"
+  #define AppVersion "0.5.1"
 #endif
 #define AppPublisher "Selim Talha Çağlar"
 #define AppURL "https://github.com/SelmTalha/FIDM"

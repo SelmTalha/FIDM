@@ -23,6 +23,7 @@
   let hideTimer = 0;
   let pointerOverButton = false;
   let framePending = false;
+  let asking = false;       // the file name panel is open
 
   try {
     chrome.storage.sync.get({ showVideoButton: true, language: "en" }, (v) => {
@@ -68,6 +69,18 @@
       .toast { padding: 10px 12px; font-weight: 500; line-height: 1.4; color: #e4efe7; }
       .toast.ok { border-color: #2ee66f; box-shadow: 0 10px 28px rgba(0,0,0,.55), 0 0 16px rgba(46, 230, 111, .3); }
       .toast.err { border-color: #ff6b6b; }
+      .menu .name { display: flex; align-items: center; gap: 6px; padding: 0 8px 8px; }
+      .menu input { all: unset; flex: 1; min-width: 0; padding: 7px 9px; border-radius: 7px;
+              background: #0a110d; border: 1px solid #2c3b31; color: #e4efe7; font: 500 13px "Segoe UI", system-ui, sans-serif;
+              cursor: text; user-select: text; }
+      .menu input:focus { border-color: #2ee66f; box-shadow: 0 0 0 2px rgba(46, 230, 111, .18); }
+      .menu .ext { color: #869489; font-size: 12px; }
+      .menu .info { color: #869489; font-weight: 500; font-size: 11px; padding: 0 8px 8px; }
+      .menu .actions { display: flex; gap: 6px; padding: 0 8px 4px; justify-content: flex-end; }
+      .menu .actions button { width: auto; justify-content: center; padding: 7px 14px; border: 1px solid #2c3b31; }
+      .menu .actions button.go { background: #12301f; border-color: #2ee66f; color: #d9ffe6; }
+      .menu .actions button.go:hover { background: #17402a; color: #fff; }
+      .menu.ask { min-width: 300px; max-width: 360px; }
       [hidden] { display: none !important; }
     `;
   const SVG = "http://www.w3.org/2000/svg";
@@ -130,6 +143,8 @@
   }
 
   function hide() {
+    asking = false;
+    menu.classList.remove("ask");
     host.style.display = "none";
     menu.hidden = true;
     toast.hidden = true;
@@ -138,7 +153,7 @@
 
   function scheduleHide() {
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => { if (!pointerOverButton) hide(); }, HIDE_DELAY);
+    hideTimer = setTimeout(() => { if (!pointerOverButton && !asking) hide(); }, HIDE_DELAY);
   }
 
   function place() {
@@ -207,10 +222,13 @@
     return [...found.values()].sort((a, b) => b.height - a.height);
   }
 
-  function fileName(source) {
-    let title = (document.title || "").replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
-    if (!title) title = "video";
-    title = title.slice(0, 150);
+  function cleanName(text) {
+    return String(text || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ")
+      .replace(/^[\s.]+|[\s.]+$/g, "").slice(0, 150);
+  }
+
+  function fileName(source, title) {
+    const name = cleanName(title || document.title) || "video";
     let ext = "";
     try {
       const path = new URL(source.url).pathname;
@@ -218,7 +236,7 @@
       if (match) ext = match[0].toLowerCase();
     } catch (e) { /* keep no extension */ }
     if (!ext && source.mime) ext = MIME_EXT[source.mime.split(";")[0].trim()] || "";
-    return title + ext;
+    return name + ext;
   }
 
   function showToast(text, ok) {
@@ -230,10 +248,10 @@
     setTimeout(() => { toast.hidden = true; }, ok ? 2500 : 7000);
   }
 
-  function send(source) {
+  function send(source, name) {
     menu.hidden = true;
     const message = { type: "download", url: source.url, page_url: location.href,
-                      file_name: source.stream ? streamName(source.title, source.quality) : fileName(source),
+                      file_name: name || (source.stream ? streamName(source.title, source.quality) : fileName(source)),
                       mime: source.mime || undefined, stream: source.stream, quality: source.quality };
     try {
       chrome.runtime.sendMessage(message, (response) => {
@@ -251,10 +269,68 @@
   }
 
   function streamName(preferredTitle, quality) {
-    const raw = preferredTitle || (document.title || "").replace(/\s*-\s*YouTube\s*$/i, "");
-    const title = raw.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+    const title = cleanName(preferredTitle || (document.title || "").replace(/\s*-\s*YouTube\s*$/i, ""));
     const ext = quality === "audio" ? ".m4a" : ".mp4";
-    return (title || "video").slice(0, 150) + ext;
+    return (title || "video") + ext;
+  }
+
+  // The tab's title, cleaned by the background (a player iframe has no title of its own).
+  function pageTitle() {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage({ type: "pageTitle" }, (reply) => {
+          resolve(chrome.runtime.lastError ? "" : ((reply && reply.title) || ""));
+        });
+      } catch (e) { resolve(""); }
+    });
+  }
+
+  // Before anything is sent: the file name, editable, with the chosen quality.
+  async function askName(source) {
+    const title = source.title || await pageTitle();
+    const full = source.stream ? streamName(title, source.quality) : fileName(source, title);
+    const dot = full.lastIndexOf(".");
+    const ext = dot > 0 ? full.slice(dot) : "";
+    const stem = dot > 0 ? full.slice(0, dot) : full;
+
+    asking = true;
+    menu.classList.add("ask");
+    menu.replaceChildren(el("div", "head", t("fileNameHead")));
+    const row = el("div", "name");
+    const input = el("input");
+    input.type = "text";
+    input.value = stem;
+    input.spellcheck = false;
+    row.append(input, el("span", "ext", ext));
+    const info = el("div", "info", [source.label, source.detail].filter(Boolean).join(" · "));
+    const actions = el("div", "actions");
+    const back = el("button", "", t("cancel"));
+    const go = el("button", "go", t("download"));
+    actions.append(back, go);
+    menu.append(row, info, actions);
+    menu.hidden = false;
+    toast.hidden = true;
+    place();
+
+    const submit = () => {
+      const name = cleanName(input.value) || stem || "video";
+      asking = false;
+      menu.classList.remove("ask");
+      send(source, name + ext);
+    };
+    const cancel = () => { asking = false; menu.classList.remove("ask"); menu.hidden = true; scheduleHide(); };
+    go.addEventListener("click", (e) => { e.stopPropagation(); submit(); });
+    back.addEventListener("click", (e) => { e.stopPropagation(); cancel(); });
+    // Keys typed here are not the page's (players use letters and space as shortcuts).
+    for (const type of ["keydown", "keypress", "keyup"]) {
+      input.addEventListener(type, (e) => {
+        e.stopPropagation();
+        if (type === "keydown" && e.key === "Enter") { e.preventDefault(); submit(); }
+        if (type === "keydown" && e.key === "Escape") { e.preventDefault(); cancel(); }
+      });
+    }
+    input.focus();
+    input.select();
   }
 
   function humanSize(bytes) {
@@ -274,7 +350,7 @@
       const fmt = el("span", "fmt", source.detail ||
         (fileName(source).match(/\.\w+$/) || [""])[0].slice(1).toUpperCase());
       item.append(label, fmt);
-      item.addEventListener("click", (e) => { e.stopPropagation(); send(source); });
+      item.addEventListener("click", (e) => { e.stopPropagation(); askName(source); });
       menu.appendChild(item);
     }
     toast.hidden = true;
@@ -302,6 +378,11 @@
     }
   }
 
+  function shortReason(error) {
+    const text = String(error || "").replace(/^.*?ERROR:\s*(\[[^\]]*\]\s*[\w-]+:\s*)?/, "").split(". Use --")[0];
+    return text.length > 160 ? text.slice(0, 157) + "…" : text;
+  }
+
   function offerStreamQualities(overrideUrls) {
     menu.replaceChildren(el("div", "head", t("loadingQualities")));
     menu.hidden = false;
@@ -313,6 +394,10 @@
         if (chrome.runtime.lastError) { showToast(t("reload"), false); return; }
         if (!response || !response.ok) {
           const code = response && response.code;
+          if (code === "youtube_failed") {
+            showToast(t("youtubeFailed").replace("{reason}", shortReason(response.error)), false);
+            return;
+          }
           const key = { drm: "protected", live: "live", no_stream: "noStreamYet" }[code];
           showToast(key ? t(key) : ((response && response.error) || t("noAnswer")), false);
           return;
@@ -334,12 +419,12 @@
     event.preventDefault();
     event.stopPropagation();
     if (!active) return;
-    if (!menu.hidden) { menu.hidden = true; return; }
+    if (!menu.hidden) { menu.hidden = true; asking = false; menu.classList.remove("ask"); return; }
     if (YOUTUBE.test(location.hostname)) { offerStreamQualities([location.href]); return; }
     if (active.mediaKeys) { showToast(t("protected"), false); return; }  // EME: DRM in use
     const sources = collectSources(active);
     if (sources.length === 0) { offerStreamQualities(); return; }
-    if (sources.length === 1) { send(sources[0]); return; }
+    if (sources.length === 1) { askName(sources[0]); return; }
     showMenu(sources);
   }, true);
 })();
