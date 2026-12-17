@@ -47,6 +47,7 @@ class AppConfig:
     close_to_tray: bool = True  # closing the window keeps FIDM running in the tray
     start_with_windows: bool = False
     ffmpeg_path: str = ""  # empty: FIDM looks for ffmpeg.exe itself
+    check_updates: bool = True  # ask GitHub for a newer FIDM when FIDM starts
 
     def validated(self) -> "AppConfig":
         """Return a copy with every value forced into its allowed range."""

@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.5.0 LTS - 2026-12-17
+
+First long-term support release. The version jumps from 0.5.1 to 2.5.0.
+
+### Added
+- In-app updates: FIDM checks GitHub for a newer release when it starts and
+  shows an "Update to x.y.z" button. Help → Check for Updates shows the
+  installed and latest version with the release notes; Update Now downloads
+  the setup (GitHub over HTTPS only, redirects included), verifies it against
+  the release's SHA256SUMS.txt (and GitHub's own digest), installs it
+  silently and starts FIDM again. If GitHub's API limit is reached, the
+  release page is read instead. The startup check can be turned off in
+  Options → Advanced → Updates.
+- The installer accepts /RELAUNCH=1 to start FIDM after a silent update.
+- Version shown as "2.5.0 LTS" in the window header and About.
+
+### Changed
+- About no longer shows the data folder path (it is still in Options →
+  Advanced and File → Open Data Folder).
+
 ## 0.5.1 - 2026-12-17
 
 ### Fixed

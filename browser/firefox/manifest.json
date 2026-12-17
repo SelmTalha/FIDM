@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "FIDM - Free Internet Download Manager",
   "short_name": "FIDM",
-  "version": "0.5.1",
+  "version": "2.5.0",
   "description": "Send downloads and videos to FIDM, the Free Internet Download Manager desktop app.",
   "browser_specific_settings": {
     "gecko": {

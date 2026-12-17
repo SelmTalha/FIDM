@@ -30,6 +30,7 @@ from core.paths import AppPaths
 from core.security.download_validator import PathSecurityError, validate_save_dir
 from core.streaming import ytdlp_update
 from core.streaming.ffmpeg import find_ffmpeg
+from desktop.dialogs.update_dialog import version_text
 from desktop.ui.page import Page
 from desktop.ui.shell import reveal_in_explorer
 from desktop.i18n import LANGUAGES, language as current_language, tr, tr_message
@@ -81,6 +82,7 @@ def _with_hint(field: QWidget, text: str, expand: bool = False) -> QWidget:
 
 class SettingsPage(Page):
     restartRequested = Signal()
+    checkUpdatesRequested = Signal()
 
     def __init__(self, config: ConfigManager, paths: AppPaths) -> None:
         super().__init__(tr("Settings"), tr("Changes are saved to config.json in the FIDM data folder."))
@@ -169,6 +171,21 @@ class SettingsPage(Page):
         self.ffmpeg_status.setObjectName("CardHint")
         self.ffmpeg_status.setWordWrap(True)
         form.addRow(tr("FFmpeg"), _stacked(ffmpeg_widget, self.ffmpeg_status))
+        self.check_updates = QCheckBox(tr("Check for a new FIDM version on GitHub when FIDM starts"))
+        updates_button = QPushButton(tr("Check for Updates"))
+        updates_button.clicked.connect(self.checkUpdatesRequested.emit)
+        updates_version = QLabel(tr("Installed version: {version}", version=version_text()))
+        updates_version.setObjectName("CardHint")
+        updates_row = QHBoxLayout()
+        updates_row.setContentsMargins(0, 0, 0, 0)
+        updates_row.addWidget(updates_button)
+        updates_row.addWidget(updates_version, 1)
+        updates_widget = QWidget()
+        updates_widget.setLayout(updates_row)
+        form.addRow(tr("Updates"), _with_hint(
+            _stacked(updates_widget, self.check_updates),
+            tr("New versions are downloaded from FIDM's GitHub releases, checked (SHA-256) and installed "
+               "over this one; downloads and settings are kept."), expand=True))
         self.ytdlp_button = QPushButton(tr("Update yt-dlp"))
         self.ytdlp_button.clicked.connect(self._update_ytdlp)
         self.ytdlp_status = QLabel("")
@@ -223,7 +240,7 @@ class SettingsPage(Page):
             widget.textChanged.connect(self._mark_dirty)
         self.ffmpeg_edit.textChanged.connect(self._refresh_ffmpeg_status)
         for widget in (self.category_folders, self.confirm_delete, self.close_to_tray,
-                       self.start_with_windows):
+                       self.start_with_windows, self.check_updates):
             widget.toggled.connect(self._mark_dirty)
         for widget in (self.max_concurrent, self.connections, self.speed_limit):
             widget.valueChanged.connect(self._mark_dirty)
@@ -239,7 +256,7 @@ class SettingsPage(Page):
         cfg = self._config.config
         widgets = (self.download_dir, self.category_folders, self.max_concurrent,
                    self.connections, self.speed_limit, self.confirm_delete, self.log_level, self.language,
-                   self.close_to_tray, self.start_with_windows, self.ffmpeg_edit)
+                   self.close_to_tray, self.start_with_windows, self.ffmpeg_edit, self.check_updates)
         for w in widgets:
             w.blockSignals(True)
         self.download_dir.setText(cfg.download_dir)
@@ -251,6 +268,7 @@ class SettingsPage(Page):
         self.log_level.setCurrentText(cfg.log_level)
         self.language.setCurrentIndex(max(self.language.findData(cfg.language), 0))
         self.close_to_tray.setChecked(cfg.close_to_tray)
+        self.check_updates.setChecked(cfg.check_updates)
         self.ffmpeg_edit.setText(cfg.ffmpeg_path)
         self._refresh_ffmpeg_status()
         # Windows' own startup list is the truth (the user may change it in Task Manager).
@@ -278,6 +296,7 @@ class SettingsPage(Page):
             close_to_tray=self.close_to_tray.isChecked(),
             start_with_windows=self.start_with_windows.isChecked(),
             ffmpeg_path=self.ffmpeg_edit.text().strip(),
+            check_updates=self.check_updates.isChecked(),
         )
         try:
             if autostart.is_enabled() != self.start_with_windows.isChecked():

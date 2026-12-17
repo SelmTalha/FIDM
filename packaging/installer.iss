@@ -6,7 +6,7 @@
 #define AppName "FIDM"
 #define AppFullName "FIDM - Free Internet Download Manager"
 #ifndef AppVersion
-  #define AppVersion "0.5.1"
+  #define AppVersion "2.5.0"
 #endif
 #define AppPublisher "Selim Talha Çağlar"
 #define AppURL "https://github.com/SelmTalha/FIDM"
@@ -100,6 +100,7 @@ Name: "{autodesktop}\FIDM"; Filename: "{app}\{#AppExe}"; Comment: "{#AppFullName
 Filename: "{app}\{#AppExe}"; Parameters: "--register-browser"; Flags: runasoriginaluser waituntilterminated; Tasks: browser
 Filename: "{app}\{#AppExe}"; Parameters: "--enable-autostart"; Flags: runasoriginaluser waituntilterminated; Tasks: startup
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,FIDM}"; Flags: postinstall nowait skipifsilent runasoriginaluser
+Filename: "{app}\{#AppExe}"; Flags: nowait runasoriginaluser; Check: RelaunchRequested
 
 [UninstallRun]
 ; Removes the browser helper registration and the Windows startup entry.
@@ -108,3 +109,10 @@ Filename: "{app}\{#AppExe}"; Parameters: "--unregister"; Flags: runhidden waitun
 
 [UninstallDelete]
 Type: dirifempty; Name: "{app}"
+
+[Code]
+// /RELAUNCH=1 (sent by FIDM's own updater): start FIDM again after a silent update.
+function RelaunchRequested: Boolean;
+begin
+  Result := ExpandConstant('{param:relaunch|0}') = '1';
+end;

@@ -196,6 +196,24 @@ def run(argv: list[str] | None = None) -> int:
                 log.info("Updated the Windows startup entry to this FIDM location")
         except autostart.AutostartError as exc:
             log.warning("%s", exc)
+    # A newer FIDM on GitHub is offered at the top of the window (Options →
+    # Advanced → Updates turns this off). Only the release list is requested.
+    update_signals = None
+    if config.config.check_updates and not os.environ.get(ENV_DATA_DIR):
+        from core import updater
+        from desktop.dialogs.update_dialog import UpdateSignals, check_in_background
+
+        update_signals = UpdateSignals(app)
+
+        def update_checked(result) -> None:
+            if isinstance(result, str):
+                log.info("Update check: %s", result)
+            elif updater.is_newer(result.version):
+                log.info("FIDM %s is available on GitHub", result.version)
+                window.show_update_available(result)
+
+        update_signals.checked.connect(update_checked)
+        QTimer.singleShot(8000, lambda: check_in_background(update_signals))
     # Downloads that were running at the last exit continue automatically.
     manager.start_queued()
 

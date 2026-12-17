@@ -20,12 +20,13 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMenuBar,
     QMessageBox,
+    QPushButton,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
-from core import __version__
+from core import RELEASE_LABEL, __version__, updater
 from core.config import ConfigManager
 from core.downloader.download_manager import DownloadManager
 from core.ipc.protocol import DownloadRequest
@@ -39,6 +40,7 @@ from desktop.components.logo import LogoMark
 from desktop.components.nav_panel import NAV_ITEMS, NavPanel
 from desktop.components.toolbar import AddUrlBar, toolbar_button, toolbar_separator
 from desktop.dialogs.add_url_dialog import AddUrlDialog
+from desktop.dialogs.update_dialog import UpdateDialog, version_text
 from desktop.settings.settings_page import SettingsPage
 from desktop.ui.browser_page import BrowserPage
 from desktop.ui.dashboard_page import DashboardPage
@@ -89,7 +91,7 @@ class MainWindow(QMainWindow):
         title = QLabel("FIDM")
         title.setStyleSheet("font-size: 13pt; font-weight: 700;")
         header.addWidget(title)
-        version = QLabel(f"v{__version__}")
+        version = QLabel(f"v{__version__} {RELEASE_LABEL}".strip())
         version.setStyleSheet(f"font-size: 8.5pt; color: {Colors.TEXT_MUTED}; background: {Colors.SURFACE_ALT};"
                               "border-radius: 8px; padding: 2px 8px;")
         version.setToolTip(tr("Free Internet Download Manager"))
@@ -100,6 +102,16 @@ class MainWindow(QMainWindow):
         self.menu_bar.setNativeMenuBar(False)
         header.addWidget(self.menu_bar)
         header.addStretch()
+        # Shown when GitHub has a newer FIDM (startup check or Help → Check for Updates).
+        self.update_button = QPushButton("")
+        self.update_button.setObjectName("Primary")
+        self.update_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.update_button.setFixedHeight(36)
+        self.update_button.hide()
+        self.update_button.clicked.connect(lambda: self.check_for_updates(self._available_release))
+        self._available_release: updater.Release | None = None
+        header.addWidget(self.update_button)
+        header.addSpacing(8)
         search_box = QFrame()
         search_box.setObjectName("SearchBox")
         search_box.setFixedSize(330, 48)
@@ -183,6 +195,7 @@ class MainWindow(QMainWindow):
         self.pages["browser"] = BrowserPage(paths)
         self.pages["settings"] = SettingsPage(config, paths)
         self.pages["settings"].restartRequested.connect(self.restartRequested)
+        self.pages["settings"].checkUpdatesRequested.connect(lambda: self.check_for_updates())
         for page in self.pages.values():
             self.stack.addWidget(page)
         self._page_buttons = {
@@ -260,6 +273,8 @@ class MainWindow(QMainWindow):
             view.addAction(label, lambda k=key: self.show_view(k))
 
         help_menu = mb.addMenu(tr("Help"))
+        help_menu.addAction(tr("Check for Updates…"), lambda: self.check_for_updates())
+        help_menu.addSeparator()
         help_menu.addAction(tr("Open Log Folder"), lambda: reveal_in_explorer(self._paths.log_dir))
         help_menu.addAction(tr("About FIDM"), self._about)
 
@@ -344,12 +359,31 @@ class MainWindow(QMainWindow):
     def _about(self) -> None:
         QMessageBox.about(
             self, tr("About FIDM"),
-            f"<b>FIDM — {tr('Free Internet Download Manager')}</b><br>{tr('Version')} {__version__}<br><br>"
+            f"<b>FIDM — {tr('Free Internet Download Manager')}</b><br>{tr('Version')} {version_text()}<br><br>"
             f"{tr('Multi-connection downloads with pause and resume, a browser extension and HLS/DASH video streams.')}<br><br>"
             f"{tr('Developed by Selim Talha Çağlar with Claude.')}<br>"
             f"{tr('Released under the MIT License.')}<br><br>"
-            f"{tr('Data folder')}: {self._paths.root}",
+            f"<a href='{updater.RELEASES_PAGE}'>github.com/{updater.REPO}</a>",
         )
+
+    # -- updates -------------------------------------------------------------
+
+    def check_for_updates(self, release: updater.Release | None = None) -> None:
+        """Help → Check for Updates, or the Update button (release already known)."""
+        dialog = UpdateDialog(self, release)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.quitRequested.connect(self.quit_app)
+        dialog.open()
+
+    def show_update_available(self, release: updater.Release) -> None:
+        """A newer FIDM is on GitHub: offer it at the top of the window."""
+        self._available_release = release
+        self.update_button.setText(tr("Update to {version}", version=release.version))
+        self.update_button.setToolTip(tr("FIDM {version} is available on GitHub.", version=release.name))
+        self.update_button.show()
+        tray = getattr(self, "_tray", None)
+        if tray is not None and not self.isVisible():
+            tray.tell_update(release.version)
 
     def _update_actions(self, *args) -> None:
         on_list = self.stack.currentWidget() is self.downloads

@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="https://github.com/SelmTalha/FIDM/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/SelmTalha/FIDM?color=2ee66f&label=release"></a>
+  <img alt="LTS" src="https://img.shields.io/badge/2.5-LTS-0f9f4f">
   <img alt="Platform" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0f9f4f">
   <img alt="Python" src="https://img.shields.io/badge/python-3.11%2B-3776ab">
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-9dff3c"></a>
@@ -184,6 +185,19 @@ open video pages; the extension's popup warns when the versions differ.
   <img src="docs/screenshots/dashboard.png" width="880" alt="Dashboard with speed chart, history and totals">
 </p>
 
+### Updating FIDM
+
+FIDM looks for a new version on GitHub when it starts. If there is one, an
+**Update to x.y.z** button appears at the top of the window. **Help → Check for
+Updates** (or **Options → Advanced → Updates**) shows the installed and the
+latest version with the release notes. **Update Now** downloads the setup
+from this repository's Releases (GitHub addresses only, over HTTPS), checks
+it against the release's `SHA256SUMS.txt`, and installs it over your copy;
+FIDM closes and starts again. Downloads and settings are kept. The automatic
+check can be turned off in **Options → Advanced → Updates**. Copies installed
+with the batch installer or the portable zip get a link to the release page
+instead.
+
 ### If YouTube stops working
 
 YouTube changes often. Open **Options → Advanced → Update yt-dlp**: FIDM downloads
@@ -310,7 +324,9 @@ cookies, so links that need your login work. For streams it notes the
 addresses of stream playlists a page loads, and sends them only when you
 click the video button. Cookies are kept in memory for that download only
 and never written to disk. Nothing is sent anywhere except FIDM on your
-computer.
+computer. The only request FIDM itself makes on its own is the update check:
+it asks GitHub for this repository's latest release (no data about you or
+your downloads is sent); turn it off in **Options → Advanced → Updates**.
 
 ### Architecture
 
@@ -406,7 +422,8 @@ FIDM/
 3. Chrome/Brave extension, native messaging, video button — done
 4. HLS/DASH streams, FFmpeg joining, installer — done (v0.4)
 5. YouTube (yt-dlp), Edge and Firefox, scheduler, speed limit, dark setup — done (v0.5)
-6. Subtitles, live streams, browser store releases
+6. In-app updates from GitHub, measured stream sizes, Save as panel — done (**v2.5 LTS**)
+7. Subtitles, live streams, browser store releases
 
 ## 🇹🇷 Türkçe
 
@@ -417,6 +434,8 @@ kalitelerle, 4K'ya kadar), zamanlayıcı ve hız sınırı. Arayüz Türkçe
 kullanılabilir: **Seçenekler → Arayüz → Dil**; eklentide popup'taki **Dil** menüsü.
 
 Türkçe tanıtım ve indirme sayfası: **[selmtalha.github.io/fidm](https://selmtalha.github.io/fidm/)**
+
+**Güncelleme:** FIDM açılırken GitHub'da yeni sürüm arar; varsa üstte **güncelleştir** düğmesi çıkar. **Yardım → Güncelleştirmeleri Denetle** yüklü ve en son sürümü, sürüm notlarıyla gösterir; **Şimdi Güncelleştir** yeni kurulumu indirir, SHA-256 ile doğrular ve kurar. İndirmeler ve ayarlar korunur.
 
 **Kurulum — üç yol** ([Releases](https://github.com/SelmTalha/FIDM/releases/latest) sayfasından):
 

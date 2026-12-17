@@ -61,6 +61,12 @@ class TrayIcon(QObject):
                "Right-click this icon and choose Exit FIDM to quit."),
             QSystemTrayIcon.MessageIcon.Information, 6000)
 
+    def tell_update(self, version: str) -> None:
+        self._tray.showMessage(
+            tr("FIDM {version} is available", version=version),
+            tr("Open FIDM and click the Update button at the top to install it."),
+            QSystemTrayIcon.MessageIcon.Information, 8000)
+
     def _activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason in (QSystemTrayIcon.ActivationReason.Trigger,
                       QSystemTrayIcon.ActivationReason.DoubleClick):
